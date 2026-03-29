@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<body style="background:black; color:white; text-align:center;">
+
+<h1>📺 Live Subtitle</h1>
+
+<video id="video" width="700" autoplay></video><br><br>
+
+<button onclick="startAll()">Start</button>
+
+<h1 id="subtitle" style="
+  position: fixed;
+  bottom: 20px;
+  width: 100%;
+  font-size: 28px;
+  color: yellow;
+  background: rgba(100, 65, 65, 0.5);
+"></h1>
+
+<script>
+let lastText = "";
+
+async function startAll() {
+
+  // Camera + Mic (noise reduction ON)
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: {
+      noiseSuppression: true,
+      echoCancellation: true,
+      autoGainControl: true
+    }
+  });
+
+  document.getElementById("video").srcObject = stream;
+
+  // Speech Recognition
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+
+  recognition.continuous = true;
+  recognition.lang = "bn-BD";
+
+  recognition.onresult = function(event) {
+    let result = event.results[event.results.length - 1][0];
+    let text = result.transcript;
+
+    // Noise filter + repeat block
+    if (result.confidence > 0.6 && text !== lastText) {
+      document.getElementById("subtitle").innerText = text;
+      lastText = text;
+    }
+  };
+
+  // Auto restart if stops (very important)
+  recognition.onend = function() {
+    recognition.start();
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+
+</html>
